@@ -1,4 +1,4 @@
-"""Dense forms of the baselines (MULTITASK_DESIGN section 5). The papers define these methods for image classification; the method is kept, and what a "sample" is here is ours and stated in the paper.
+"""Dense forms of the baselines. The papers define these methods for image classification; the method is kept, and what a "sample" is here is ours and stated in the paper.
 
 FedProto (Tan et al., AAAI 2022): a sample of a class is one image's pixels of that class, pooled, in a shared projection space (background has a prototype too). Pixel cross-entropy plus the per-sample
 mean squared distance to the global prototype (Eq. 8); local prototypes are class means over the client's training images in a clean pass; aggregation weights by sample count (Eq. 7). Inference: the

@@ -1,4 +1,4 @@
-"""Training cost of the zoo members, for pricing the zoo3 (ViT) cohort runs (8 Nov 2026).
+"""Training cost of the zoo members, for pricing the zoo3 (ViT) cohort runs.
 
 Per family of zoo1 and zoo3 at 32 and 64 px (3 channels, --classes classes):
   flops       training FLOPs per image: forward + backward of the backbone with a cross-entropy loss

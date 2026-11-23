@@ -1,4 +1,4 @@
-"""Transfer test with the shared network (v2pg newcomers, 8 Nov 2026): on synthetic data (as tests/smoke_v2.py), the v2pg flags with
+"""Transfer test with the shared network (v2pg newcomers): on synthetic data (as tests/smoke_v2.py), the v2pg flags with
 --late 1,3,7 write results/late.json with the starts shared (the federation's phi and shared network), fresh (both untrained) and
 shared_gnn (the federation's phi, the untrained shared network), each with the three newcomers and their curves; shared and fresh
 differ; the v2d line keeps its two starts.

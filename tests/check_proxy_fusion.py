@@ -1,4 +1,4 @@
-"""v2pg and v2pa checks (5 Nov 2026): with fuse_p at 0 the fused client gives v2p's logits exactly; with fuse_p = c the logits move by exactly
+"""v2pg and v2pa checks: with fuse_p at 0 the fused client gives v2p's logits exactly; with fuse_p = c the logits move by exactly
 c times the proxy's logits; the training loss reaches fuse_p but not the proxy through the fused path (the proxy learns only from its
 own loss); the probe pass never sees the proxy's logits of another batch.
 

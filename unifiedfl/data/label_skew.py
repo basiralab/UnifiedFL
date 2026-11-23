@@ -1,4 +1,4 @@
-"""Label-skewed client splits (31 Oct 2026): clients lack classes that other clients have, the setting where a
+"""Label-skewed client splits: clients lack classes that other clients have, the setting where a
 federation can transfer knowledge. Same stratified folds as medmnist_kfold.make_splits (same seed), same npz keys
 (kind "noniid"), so training reads them unchanged.
 

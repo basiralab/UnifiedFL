@@ -1,6 +1,6 @@
 """MedMNIST with 3-fold cross-validation and feature-clustered (non-IID) clients.
 
-Protocol (NMI draft, Methods):
+Protocol (the paper's Methods):
   * the official train and val splits are pooled and cut into 3 stratified folds;
     in fold f, fold f is the validation pool and the other two folds are the
     training pool; the official test split is kept for testing;

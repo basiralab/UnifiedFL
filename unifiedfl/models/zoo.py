@@ -272,7 +272,7 @@ class MixerS(nn.Module):
         return self.head(self.forward_features(x))
 
 
-# ── NMI zoo (Extended Data Table 2 of the NMI draft) ─────────────────────────
+# ── NMI zoo (the networks of the paper) ─────────────────────────
 # Zoo 1: MLP_a..MLP_f, CNN_a..CNN_c, U-Net.  Zoo 2: MLP_f, CNN_b, DeiT-Tiny.
 # Zoo 3: CNN_a..CNN_c, U-Net, MLP_a, MLP_d, MLP_f, ViT_a..ViT_c.
 # No normalization layers and no dropout in these backbones (the ViTs keep their

@@ -1,4 +1,4 @@
-"""Grouping controls of v2pg (8 Nov 2026): --cluster-by single (one group: phi averaged over all clients at every synchronization)
+"""Grouping controls of v2pg: --cluster-by single (one group: phi averaged over all clients at every synchronization)
 and --cluster-by random (the sizes of the update grouping, members drawn at random at every regrouping) against --cluster-by update.
 Unit part: random_like keeps the sizes and covers every client once, and differs from its input. CPU part: the v2pg flags on synthetic
 data (as tests/smoke_v2.py), 6 rounds, regrouping every 2, intra-group sync every round, no cross-group sync (--t-bc 1000), then

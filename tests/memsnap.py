@@ -1,8 +1,8 @@
 """Run a training module with its snapshots held in memory instead of on disk: torch.save of a .../snapshot.pt path
 (common.save_snapshot) keeps the bytes torch.save would write, torch.load of that path (common.load_snapshot) reads
 them back; an empty file stands in for it, since load_snapshot checks that the path exists. Everything else is written as
-usual. For the smoke runs of tests/check_vit_zoo.py on a nearly full disk (8 Nov 2026: C: had 0.2-0.4 GB free, and one
-64 px zoo3 run writes about 0.5 GB of snapshots).
+usual. For the smoke runs of tests/check_vit_zoo.py on a nearly full disk (one 64 px zoo3 run writes about 0.5 GB of
+snapshots).
 
 Run: python tests/memsnap.py unifiedfl.train_nmi <its arguments>
      or, for a test that starts its own runs, a sitecustomize.py on PYTHONPATH that imports this file and calls install()

@@ -1,4 +1,4 @@
-"""v2pj and v2pj_ng checks (5 Nov 2026), on a cnn_ap proxy: with the adapter at 0 the client gives the logits of its v2p twin
+"""v2pj and v2pj_ng checks, on a cnn_ap proxy: with the adapter at 0 the client gives the logits of its v2p twin
 (the same run without the adapter) exactly; the GNN reads the same input tensors as in v2p and v2pa; a set adapter adds
 A LN(z) + b with z the proxy's pooled features; in training the client's loss reaches the proxy through the adapter only (no
 gradient with the adapter at 0, none through the GNN) and the proxy's own loss reuses the same training pass; with the gates

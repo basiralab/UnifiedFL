@@ -242,10 +242,11 @@ def test_proto_model_shapes():
     assert m(x).shape == (2, N_CLASSES)
 
 
-def test_proto_regularizer_is_prototype_level():
-    """Paper Eq. 8 semantics: embeddings symmetric around the global prototype
-    give ZERO penalty (class mean == prototype), unlike the official code's
-    per-sample MSE which would be positive."""
+def test_proto_regularizer_is_per_sample():
+    """FedProto Eq. 8 as the paper and its released code compute it: the mean
+    squared distance of EACH embedding to its class's global prototype, so
+    embeddings symmetric around the prototype still give a positive penalty
+    (the class-mean form would give zero)."""
     from unifiedfl.train_baselines import proto_regularizer
     gp = torch.zeros(3, 4)
     gm = torch.tensor([True, True, False])
@@ -253,7 +254,8 @@ def test_proto_regularizer_is_prototype_level():
     feats = torch.tensor([[1.0, -2.0, 3.0, 0.5],
                           [-1.0, 2.0, -3.0, -0.5]])
     y = torch.tensor([0, 0])
-    assert proto_regularizer(feats, y, gp, gm).item() == 0.0
+    # per element: (1 + 4 + 9 + 0.25) / 4 = 3.5625 for each sample
+    assert abs(proto_regularizer(feats, y, gp, gm).item() - 3.5625) < 1e-6
     # shifted class mean -> positive penalty
     feats2 = feats + 1.0
     assert proto_regularizer(feats2, y, gp, gm).item() > 0.0

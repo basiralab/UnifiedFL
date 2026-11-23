@@ -1,4 +1,4 @@
-"""Image labels for the segmentation splits (2 Nov 2026), in the npz keys label_skew.py reads, so those splits are made by make_label_skew unchanged. Only labels here, no images.
+"""Image labels for the segmentation splits, in the npz keys label_skew.py reads, so those splits are made by make_label_skew unchanged. Only labels here, no images.
 Every decision below reads the official Training split only.
 
 PlantSeg: each image shows one disease, and its mask holds index + 1 on that disease's pixels. A class below MIN_TRAIN training images merges with the other rare classes of its plant;
@@ -66,7 +66,7 @@ def plantseg(root: str, out: str) -> None:
 
 
 def plant_groups(root: str, out: str) -> None:
-    """As plantseg(), with the plant in place of the disease: same images in the same order, so the split files still index them. Chosen after the merged diseases gave near-zero mean IoU (3 Nov 2026)."""
+    """As plantseg(), with the plant in place of the disease: same images in the same order, so the split files still index them. Chosen after the merged diseases gave near-zero mean IoU."""
     rows = list(csv.DictReader(open(f"{root}/plantseg/plantseg/Metadata.csv", encoding="utf-8-sig")))
     index = np.array([int(r["Index"]) for r in rows])
     split = np.array([r["Split"] for r in rows])

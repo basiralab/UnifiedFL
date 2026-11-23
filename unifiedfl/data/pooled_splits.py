@@ -1,4 +1,4 @@
-"""Pooled splits for the oracle-GNN bound (Test B, 31 Oct 2026).
+"""Pooled splits for the upper-bound GNN (the oracle arms).
 
 Reads a client split file (the label-skew files of unifiedfl.data.label_skew, or any file with the same keys) and
 writes a copy in which every client's training and validation indices are the union over all clients of that fold.

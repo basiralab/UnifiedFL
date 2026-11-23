@@ -1,4 +1,4 @@
-"""The model graph for dense clients (MULTITASK_DESIGN sections 2 and 9.2): the block graph, the GNN and the port of models/model_graph.py, with class presence in place of the class probability.
+"""The model graph for dense clients: the block graph, the GNN and the port of models/model_graph.py, with class presence in place of the class probability.
 
 Every node carries a K-dimensional presence vector in the class slots. Output node: the mean over pixels of the per-class softmax of the head, background left out (image-level share of each class).
 Block nodes: sigmoid of a private linear read-out of the block's detached channel means, trained with a binary cross-entropy per class on the classes present in the image. Entropy slot: the

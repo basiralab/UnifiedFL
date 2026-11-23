@@ -1,4 +1,4 @@
-"""Federated segmentation (2 Nov 2026): one entry point for the GNN arms and the dense baselines, with Test A's training settings and results layout.
+"""Federated segmentation: one entry point for the GNN arms and the dense baselines, with the training settings of the classification runs and results layout.
 
 Methods
   local     individual training, no GNN (Indiv)
@@ -69,7 +69,13 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--proxy", action="store_true", help="v2p: the small averaged network; the GNN reads both networks")
     p.add_argument("--proxy-family", default="fcn_a")
     p.add_argument("--no-proxy-share", action="store_true", help="the proxy stays private (the control of v2p)")
+    p.add_argument("--proxy-fusion", action="store_true",
+                   help="F4b: add the shared network's pixel scores (detached, as train_nmi.py --proxy-fusion) to the client's through a "
+                        "private scalar gate, 0 at start, trained with the client; twostage with --proxy only")
+    p.add_argument("--fuse-frozen", action="store_true", help="check only: with --proxy-fusion, the gate stays at 0 and is not trained")
     p.add_argument("--restricted", action="store_true", help="classes without training pixels leave the client's training losses")
+    p.add_argument("--no-cond", action="store_true",
+                   help="control (no conditioning): the FiLM gates stay at their 0 start and are not trained, as train_nmi.py --no-cond")
     p.add_argument("--proto-dim", type=int, default=128)
     p.add_argument("--proto-lambda", type=float, default=1.0)
     p.add_argument("--mrl-global", default="fcn_a")
@@ -82,6 +88,13 @@ def parse_args() -> argparse.Namespace:
     return p.parse_args()
 
 
+def fused_eval_logits(client, x):
+    """Evaluation: the client's pixel scores plus, with --proxy-fusion, the gate times the shared network's (called under no_grad)."""
+    logits = client.model(x)
+    g = getattr(client, "fuse_g", None)
+    return logits if g is None else logits + g * client.bridge.net(x)
+
+
 @torch.no_grad()
 def forward_all(client, dataset, cfg, predict=None):
     """Pixel confusion matrix and mean pixel loss under the client's conditioned forward pass. predict: other logits from the features of the client (prototype inference), or another network."""
@@ -92,6 +105,8 @@ def forward_all(client, dataset, cfg, predict=None):
     conditioned = client.conditioned
     was = client.model.training
     client.model.eval()
+    if getattr(client, "fuse_g", None) is not None:          # back to train mode at the start of the next dense_round (bridge.net.train())
+        client.bridge.net.eval()
     if conditioned:
         gnn_was = client.gnn.training
         client.gnn.eval()
@@ -102,7 +117,7 @@ def forward_all(client, dataset, cfg, predict=None):
             if conditioned:
                 node, graph = dense_embeddings(client, x, update=False)
                 client.film.update_embeddings(node, graph)
-            logits = client.model(x) if predict is None else predict(x)
+            logits = fused_eval_logits(client, x) if predict is None else predict(x)
             add_confusion(conf, y, logits.argmax(1))
             loss_sum += float(F.cross_entropy(logits.float(), y, reduction="sum"))
             n += y.numel()
@@ -127,6 +142,8 @@ def dense_round(client, cfg: TrainConfig, loss_fn=None) -> Dict[str, float]:
     bridge = getattr(client, "bridge", None)
     if bridge is not None:
         groups.append({"params": list(bridge.net.parameters()), "lr": cfg.lr_backbone, "weight_decay": cfg.weight_decay})
+        if getattr(client, "fuse_g", None) is not None and client.fuse_g.requires_grad:
+            groups.append({"params": [client.fuse_g], "lr": cfg.lr_alpha or cfg.lr_film, "weight_decay": 0.0})
         bridge.net.train()
     opt = torch.optim.AdamW(groups)
     total = max(1, len(loader) * cfg.local_epochs)
@@ -134,6 +151,7 @@ def dense_round(client, cfg: TrainConfig, loss_fn=None) -> Dict[str, float]:
     params = [p for g in groups for p in g["params"]]
     losses: List[float] = []
     held = getattr(client, "held", None)
+    bridge_train_first = None
     try:
         client.model.train()
         for _ in range(cfg.local_epochs):
@@ -143,11 +161,18 @@ def dense_round(client, cfg: TrainConfig, loss_fn=None) -> Dict[str, float]:
                 if client.conditioned:
                     node, graph = dense_embeddings(client, x, update=True)
                     client.film.update_embeddings(node, graph)
-                loss = F.cross_entropy(restrict_pixels(client.model(x), held), y) if loss_fn is None else loss_fn(client.model, x, y)
+                fused = loss_fn is None and getattr(client, "fuse_g", None) is not None
+                if fused:                                     # one pass of the shared network: its own loss below, and detached here
+                    if bridge_train_first is None:
+                        bridge_train_first = bool(bridge.net.training)
+                    blog = bridge.net(x)
+                    loss = F.cross_entropy(restrict_pixels(client.model(x) + client.fuse_g * blog.detach(), held), y)
+                else:
+                    loss = F.cross_entropy(restrict_pixels(client.model(x), held), y) if loss_fn is None else loss_fn(client.model, x, y)
                 if client.conditioned:
                     loss = loss + client.film.aux_loss(y)
-                if bridge is not None:
-                    loss = loss + bridge.loss(x, y)
+                if bridge is not None:                        # = DenseBridge.loss(x, y), from the same pass when fused
+                    loss = loss + (F.cross_entropy(restrict_pixels(blog, bridge.held), y) if fused else bridge.loss(x, y))
                 loss.backward()
                 torch.nn.utils.clip_grad_norm_(params, cfg.grad_clip)
                 opt.step()
@@ -156,7 +181,10 @@ def dense_round(client, cfg: TrainConfig, loss_fn=None) -> Dict[str, float]:
     finally:
         if client.conditioned:
             client.film.remove_hooks()
-    return {"train_loss": float(np.mean(losses)) if losses else float("nan"), "alpha": client.film.get_alpha() if client.conditioned else 0.0, "steps": len(losses)}
+    r = {"train_loss": float(np.mean(losses)) if losses else float("nan"), "alpha": client.film.get_alpha() if client.conditioned else 0.0, "steps": len(losses)}
+    if bridge_train_first is not None:                   # F4b only: the gate and the shared network's mode at the round's first step
+        r.update(fuse_g=float(client.fuse_g), bridge_train_first_step=bridge_train_first)
+    return r
 
 
 def bridge_logits(client):
@@ -188,6 +216,8 @@ def final_evaluation(clients, data, cfg, out_dir: Path, best_round: List[int], e
         entry: Dict = {"family": c.family, "n_train": c.n_train, "best_round": best_round[c.client_id], "n_held": int(data.clients[c.client_id].held[1:].sum())}
         for subdir, label in (("fed_best", "best"), ("fed_final", "final")):
             snap = load_snapshot(out_dir, subdir, c)
+            if snap is not None and getattr(c, "fuse_g", None) is not None:
+                c.fuse_g.data.copy_(snap["fuse_g"])
             if snap is None:
                 continue
             res = evaluate_snapshot(c, data, cfg, global_ds, own_ds, snap)
@@ -229,6 +259,8 @@ def main() -> None:
     conditioned = args.method in ("nofed", "twostage")
     assert not args.restricted or conditioned, "--restricted is for the GNN arms"
     assert not args.proxy or conditioned, "--proxy is for the GNN arms"
+    assert not args.proxy_fusion or (args.proxy and args.method == "twostage"), "--proxy-fusion is for twostage with --proxy (F4b)"
+    assert not args.fuse_frozen or args.proxy_fusion, "--fuse-frozen needs --proxy-fusion"
 
     new_gnn = lambda: ModelGraphGNN(in_channels=N_STATIC + int(args.proxy) + 1 + N_STATS + K + 1, hidden=args.gnn_hidden, layers=args.gnn_layers,
                                     code_dim=2 * (args.port_rank + K), n_classes=K).to(device)
@@ -251,11 +283,15 @@ def main() -> None:
         if conditioned:
             g = build_block_graph(model, family, device, in_ch, img, K, topology="hub")
             c.film = DensePortFiLM(g, port="evidence", rank=args.port_rank, hidden=args.gnn_hidden, readout_weight=args.readout_weight, seed=seed * 1000 + k).to(device)
+            if args.no_cond:
+                c.film.alpha.requires_grad_(False)
             c.probe = GraphProbe(g, model)
             if args.proxy:
                 net = build_dense(args.proxy_family, K, in_ch).to(device)
                 net.load_state_dict(proxy0)
                 c.bridge = DenseBridge(net, build_block_graph(net, args.proxy_family, device, in_ch, img, K, topology="hub"))
+                if args.proxy_fusion:
+                    c.fuse_g = torch.nn.Parameter(torch.zeros((), device=device), requires_grad=not args.fuse_frozen)
                 g = join_graphs(g, c.bridge.graph)
             c.graph = with_task_column(g)
             if args.restricted:
@@ -365,7 +401,7 @@ def main() -> None:
             rec["clients"][c.client_id].update(val_loss=vl, val_miou=sm["miou"], val_fg_iou=sm["fg_iou"], val_pixel_accuracy=sm["pixel_accuracy"], val_fg_pred_share=sm["fg_pred_share"])
             if vl <= best_score[c.client_id]:
                 best_score[c.client_id], best_round[c.client_id] = vl, t
-                save_snapshot(out_dir, "fed_best", c, extra=extra_of())
+                save_snapshot(out_dir, "fed_best", c, extra={**extra_of(), **({"fuse_g": c.fuse_g.detach()} if getattr(c, "fuse_g", None) is not None else {})})
         if args.method == "fedproto":
             protos, proto_mask = aggregate_prototypes(sums, counts)
         rec["clusters"], rec["seconds"], rec["peak_gb"] = clusters, round(time.time() - t0, 1), peak_gb(device)
@@ -378,7 +414,7 @@ def main() -> None:
               f"val_fg_pred_share={val_mean('val_fg_pred_share'):.4f} peak={rec['peak_gb']}GB ({rec['seconds']}s)", flush=True)
 
     for c in clients:
-        save_snapshot(out_dir, "fed_final", c, extra=extra_of())
+        save_snapshot(out_dir, "fed_final", c, extra={**extra_of(), **({"fuse_g": c.fuse_g.detach()} if getattr(c, "fuse_g", None) is not None else {})})
     train_seconds = round(time.time() - t_start, 1)
     summary = final_evaluation(clients, data, cfg, out_dir, best_round, {"method": args.method, "fold": args.fold, "zoo": args.zoo, "proxy": args.proxy, "restricted": args.restricted,
                                                                          "train_seconds": train_seconds, "peak_gb": peak_gb(device), "num_classes": K})

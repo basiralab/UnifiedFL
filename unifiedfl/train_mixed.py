@@ -1,4 +1,4 @@
-"""UnifiedFL over classification and segmentation clients in ONE federation (9 Nov 2026), arm v2pgmix.
+"""UnifiedFL over classification and segmentation clients in ONE federation, arm v2pgmix.
 
 The classification clients run exactly as train_nmi.py runs v2pg (--graph v2 --evidence --readout --film-port evidence --proxy
 --method twostage --cluster-by update --select-after-sync --proxy-fusion) and the segmentation clients exactly as dense/train_dense.py

@@ -1,4 +1,4 @@
-"""Dense zoo (2 Nov 2026): the private segmentation networks, per MULTITASK_DESIGN section 9.6: U-Net at two depths and two widths, the CNN encoders of the classification zoo with a light
+"""Dense zoo: the private segmentation networks: U-Net at two depths and two widths, the CNN encoders of the classification zoo with a light
 decoder, and a dilated CNN. No MLP. Every network has hooked blocks (graph nodes), forward_features -> (B, feat_dim, H, W) at input size, and head = Conv2d(feat_dim, K + 1, 1), so
 models/model_graph.py reads them unchanged. Block names d<k> and e<k> give the U-Net skip edges. The proxy and FedMRL's shared network are fcn_a.
 """

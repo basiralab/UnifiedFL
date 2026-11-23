@@ -210,7 +210,7 @@ def train_round(
                 loss = loss + bridge.loss(x, y)          # the proxy's own loss; its features reach the GNN detached (v2pj: the same pass as above)
             loss.backward()
             gnorm = torch.nn.utils.clip_grad_norm_(all_params, cfg.grad_clip)
-            # a step with a non-finite loss or gradient is skipped, not taken (9 Nov 2026: vit_c on Tiny ImageNet went NaN
+            # a step with a non-finite loss or gradient is skipped, not taken (vit_c on Tiny ImageNet once went NaN
             # within one round and stayed NaN); a run whose steps are all finite never takes this branch
             finite = bool(torch.isfinite(loss)) and bool(torch.isfinite(gnorm))
             if finite:

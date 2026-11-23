@@ -6,6 +6,8 @@ is never hidden."""
 import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
+import os
+
 import numpy as np
 from matplotlib.patches import Patch
 
@@ -21,6 +23,7 @@ C_OURS = "#2a78d6"   # unified / conditioner (ours)
 C_PROT = "#1c8c3b"   # FedProto
 C_CEIL = "#0d3a6b"   # centralized ceiling
 OUT = "figures"
+os.makedirs(OUT, exist_ok=True)
 
 
 def barpanel(ax, names, vals, sds, cols, ylo, yhi, ceiling=None, ceil_lab="centralized",

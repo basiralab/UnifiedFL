@@ -1,6 +1,6 @@
 """Model graph v2: a per-sample, block-level graph of the client's network, read by the shared GNN.
 
-Why (full study, 23 Oct 2026): with the v1 graph (graph_constructor + dynamic_graph) the GNN could
+Why: with the v1 graph (graph_constructor + dynamic_graph) the GNN could
 be frozen at its random initialization, or stripped of its edges, at no cost on any of 7 datasets;
 the graph did no work. Three causes, one fix each:
   1. The private FiLM MLP (64 -> 128 -> 2 x width, up to 0.36M parameters per client) learned the

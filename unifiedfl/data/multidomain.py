@@ -1,4 +1,4 @@
-"""One federation over several datasets (multi-domain, user request of 31 Oct 2026): a merged npz with a union label
+"""One federation over several datasets (multi-domain): a merged npz with a union label
 space and a split file that training reads unchanged. Every domain gets the same number of clients (client k is in
 domain k // per_domain, so with zoo1x3 each domain holds every architecture once) and label skew inside the domain.
 

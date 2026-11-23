@@ -1,4 +1,4 @@
-"""Small ViTs in the NMI zoo (8 Nov 2026): zoo3 = cnn_a, cnn_b, cnn_c, unet, mlp_a, mlp_d, mlp_f, vit_a, vit_b, vit_c.
+"""Small ViTs in the NMI zoo: zoo3 = cnn_a, cnn_b, cnn_c, unet, mlp_a, mlp_d, mlp_f, vit_a, vit_b, vit_c.
 
 Unit part:
   1. every member of the old registry builds exactly what it built at 0445cc6 (same seed -> identical state_dict) at 28, 32 and

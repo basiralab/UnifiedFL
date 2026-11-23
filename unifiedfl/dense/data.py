@@ -1,4 +1,4 @@
-"""Segmentation data at a fixed input size (2 Nov 2026), on the split files of unifiedfl/data/seg_labels.py and label_skew.py.
+"""Segmentation data at a fixed input size, on the split files of unifiedfl/data/seg_labels.py and label_skew.py.
 
 build: images resized bilinearly and masks by nearest neighbour, without cropping, into one npz with the keys of the classification sets plus
 train_masks, val_masks, test_masks: 0 = background, 1..K = classes (PlantSeg index + 1 through the merge table; ISIC lesion = 1).
